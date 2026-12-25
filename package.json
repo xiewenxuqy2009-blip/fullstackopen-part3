@@ -1,1 +1,1 @@
-{"name":"phonebook-backend","version":"1.0.0","private":true,"scripts":{"start":"node index.js","dev":"node --watch index.js"},"dependencies":{"express":"^5.3.0"}}
+{"name":"phonebook-backend","version":"1.0.0","private":true,"scripts":{"start":"node index.js","dev":"node --watch index.js"},"dependencies":{"express":"^5.3.0","morgan":"^1.12.1"}}
