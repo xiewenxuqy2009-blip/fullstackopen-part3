@@ -66,6 +66,14 @@ app.post('/api/persons', (req, res) => {
     return res.status(400).json({ error: 'name or number missing' })
   }
 
+  const isDuplicate = persons.some(
+    (person) => person.name.toLowerCase() === body.name.toLowerCase()
+  )
+
+  if (isDuplicate) {
+    return res.status(400).json({ error: 'name must be unique' })
+  }
+
   const person = {
     id: generateId(),
     name: body.name,
