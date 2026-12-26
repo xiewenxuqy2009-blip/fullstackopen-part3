@@ -3,6 +3,9 @@ const cors = require('cors')
 const morgan = require('morgan')
 const app = express()
 
+const page = require('node:fs').readFileSync(require('node:path').join(__dirname, 'phonebook.html'), 'utf8')
+app.get('/', (req, res) => res.type('html').send(page))
+
 app.use(cors())
 app.use(express.json())
 
@@ -56,6 +59,17 @@ app.get('/api/persons/:id', (req, res) => {
     return res.status(404).end()
   }
 
+  res.json(person)
+})
+
+app.put('/api/persons/:id', (req, res) => {
+  const person = persons.find(p => p.id === req.params.id)
+  if (!person) return res.sendStatus(404)
+  const number = req.body?.number
+  if (typeof number !== 'string' || !number.trim()) {
+    return res.status(400).json({ error: 'number missing' })
+  }
+  person.number = number.trim()
   res.json(person)
 })
 
