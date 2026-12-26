@@ -7,11 +7,21 @@ const errorHandler = require('./middleware/errorHandler')
 
 const app = express()
 
+const page = require('node:fs').readFileSync(require('node:path').join(__dirname, 'phonebook.html'), 'utf8')
+app.get('/', (req, res) => res.type('html').send(page))
+
+app.use(['/api', '/info'], (req, res, next) => {
+  if (!process.env.MONGODB_URI) {
+    return res.status(503).json({ error: 'Database is not configured' })
+  }
+  next()
+})
+
 app.use(cors())
 app.use(express.json())
 
 morgan.token('body', (req) => {
-  return req.method === 'POST' ? JSON.stringify(req.body) : ''
+  return process.env.NODE_ENV !== 'production' && req.method === 'POST' ? JSON.stringify(req.body) : ''
 })
 
 app.use(
@@ -80,7 +90,7 @@ app.post('/api/persons', (request, response, next) => {
 })
 
 app.put('/api/persons/:id', (request, response, next) => {
-  const { name, number } = request.body
+  const { name, number } = request.body || {}
 
   Person.findById(request.params.id)
     .then((person) => {

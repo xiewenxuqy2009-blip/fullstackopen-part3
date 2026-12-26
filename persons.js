@@ -1,42 +1,25 @@
-const mongoose = require('mongoose')
+import axios from 'axios'
 
-mongoose.set('strictQuery', false)
+const baseUrl = '/api/persons'
 
-const url = process.env.MONGODB_URI
+const getAll = () => {
+  const request = axios.get(baseUrl)
+  return request.then((response) => response.data)
+}
 
-console.log('connecting to', url)
-mongoose
-  .connect(url)
-  .then(() => {
-    console.log('connected to MongoDB')
-  })
-  .catch((error) => {
-    console.log('error connecting to MongoDB:', error.message)
-  })
+const create = (newObject) => {
+  const request = axios.post(baseUrl, newObject)
+  return request.then((response) => response.data)
+}
 
-const personSchema = new mongoose.Schema({
-  name: {
-    type: String,
-    minLength: 3,
-    required: true,
-  },
-  number: {
-    type: String,
-    minLength: 8,
-    required: true,
-    validate: {
-      validator: (v) => /^\d{2,3}-\d+$/.test(v),
-      message: (props) => `${props.value} is not a valid phone number!`,
-    },
-  },
-})
+const update = (id, newObject) => {
+  const request = axios.put(`${baseUrl}/${id}`, newObject)
+  return request.then((response) => response.data)
+}
 
-personSchema.set('toJSON', {
-  transform: (document, returnedObject) => {
-    returnedObject.id = returnedObject._id.toString()
-    delete returnedObject._id
-    delete returnedObject.__v
-  },
-})
+const remove = (id) => {
+  const request = axios.delete(`${baseUrl}/${id}`)
+  return request.then((response) => response.data)
+}
 
-module.exports = mongoose.model('Person', personSchema)
+export default { getAll, create, update, remove }

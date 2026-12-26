@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
-import personService from './services/persons'
-import Notification from './components/Notification'
+import personService from './persons'
+import Notification from './Notification'
 import './index.css'
 
 const Filter = ({ filter, handleFilterChange }) => {
@@ -62,7 +62,7 @@ const App = () => {
   useEffect(() => {
     personService.getAll().then((initialPersons) => {
       setPersons(initialPersons)
-    })
+    }).catch(() => showNotification('Database unavailable. Please try again later.', 'error'))
   }, [])
 
   const showNotification = (message, type = 'success') => {

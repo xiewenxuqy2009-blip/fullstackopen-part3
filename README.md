@@ -24,4 +24,4 @@ Open http://localhost:3001/api/persons to view the contacts as JSON.
 
 The React client uses the same origin as the Express API. Run `npm run client` in a second terminal for Vite development with an API proxy to port 3001. Run `npm run build:ui` after frontend edits and commit the generated `phonebook.html` alongside the source. Restart Express to load the new bundle.
 
-Contacts are held in memory and may reset or differ between server instances. Use fictional data only.
+Set MONGODB_URI in a local .env file and in the deployment environment. Never commit credentials. Contacts are stored in MongoDB. This demo has no authentication. Use fictional data only.

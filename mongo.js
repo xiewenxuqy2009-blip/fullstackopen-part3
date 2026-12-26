@@ -1,3 +1,4 @@
+require('dotenv').config()
 const mongoose = require('mongoose')
 
 if (process.argv.length < 3) {
@@ -7,10 +8,12 @@ if (process.argv.length < 3) {
 
 const password = encodeURIComponent(process.argv[2])
 
-const url = `mongodb+srv://fullstack:${password}@cluster0.example.mongodb.net/phonebookApp?retryWrites=true&w=majority`
+const template = process.env.MONGODB_URI
+if (!template) throw new Error('MONGODB_URI is required')
+const url = template.replace(/^(mongodb(?:\+srv)?:\/\/[^:@]+)(?::[^@]*)?@/, (_, user) => user + ':' + password + '@')
 
 mongoose.set('strictQuery', false)
-mongoose.connect(url)
+mongoose.connect(url).catch(() => { console.error('Database connection failed'); process.exit(1) })
 
 const personSchema = new mongoose.Schema({
   name: String,
