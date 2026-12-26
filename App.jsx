@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
-import personService from './persons'
-import Notification from './Notification'
+import personService from './services/persons'
+import Notification from './components/Notification'
 import './index.css'
 
 const Filter = ({ filter, handleFilterChange }) => {
@@ -60,33 +60,16 @@ const App = () => {
   const [notification, setNotification] = useState(null)
 
   useEffect(() => {
-    personService.getAll()
-      .then(setPersons)
-      .catch(() => showNotification('Could not load contacts. Check your connection and reload.', 'error'))
+    personService.getAll().then((initialPersons) => {
+      setPersons(initialPersons)
+    })
   }, [])
 
-  useEffect(() => {
-    if (!notification) return
-    const timer = setTimeout(() => setNotification(null), 5000)
-    return () => clearTimeout(timer)
-  }, [notification])
-
-  function showNotification(message, type = 'success') {
+  const showNotification = (message, type = 'success') => {
     setNotification({ message, type })
-  }
-
-  const removeFromList = (id) => {
-    setPersons(current => current.filter(person => person.id !== id))
-  }
-
-  const handleFailure = (error, action, person) => {
-    if (error.response?.status === 404 && person) {
-      removeFromList(person.id)
-      showNotification(person.name + ' has already been removed from the server', 'error')
-      return
-    }
-    const reason = error.response ? 'HTTP ' + error.response.status : 'Network unavailable'
-    showNotification('Could not ' + action + '. ' + reason + '. Please try again.', 'error')
+    setTimeout(() => {
+      setNotification(null)
+    }, 5000)
   }
 
   const handleNameChange = (event) => {
@@ -106,9 +89,18 @@ const App = () => {
       return
     }
 
-    personService.remove(person.id)
-      .then(() => removeFromList(person.id))
-      .catch(error => handleFailure(error, 'delete contact', person))
+    personService
+      .remove(person.id)
+      .then(() => {
+        setPersons(persons.filter((item) => item.id !== person.id))
+      })
+      .catch(() => {
+        showNotification(
+          `Information of ${person.name} has already been removed from server`,
+          'error'
+        )
+        setPersons(persons.filter((item) => item.id !== person.id))
+      })
   }
 
   const addPerson = (event) => {
@@ -117,35 +109,47 @@ const App = () => {
     const trimmedName = newName.trim()
     const trimmedNumber = newNumber.trim()
 
-    if (trimmedName === '') {
-      return
-    }
-
     const existingPerson = persons.find(
       (person) => person.name.toLowerCase() === trimmedName.toLowerCase()
     )
 
     if (existingPerson) {
-      const ok = window.confirm(
-        `${existingPerson.name} is already added to phonebook, replace the old number with a new one?`
-      )
-      if (!ok) {
+      if (
+        !window.confirm(
+          `${existingPerson.name} is already added to phonebook, replace the old number with a new one?`
+        )
+      ) {
         return
       }
 
-      const updatedPerson = { ...existingPerson, number: trimmedNumber }
-      personService.update(existingPerson.id, updatedPerson)
-        .then((response) => {
-          setPersons(current =>
-            current.map((person) =>
-              person.id !== existingPerson.id ? person : response
+      const updatedPerson = {
+        ...existingPerson,
+        number: trimmedNumber,
+      }
+
+      personService
+        .update(existingPerson.id, updatedPerson)
+        .then((returnedPerson) => {
+          setPersons(
+            persons.map((item) =>
+              item.id !== existingPerson.id ? item : returnedPerson
             )
           )
           setNewName('')
           setNewNumber('')
-          showNotification(`Updated ${response.name}'s number`, 'success')
+          showNotification(`Updated ${returnedPerson.name}`, 'success')
         })
-        .catch(error => handleFailure(error, 'update contact', existingPerson))
+        .catch((error) => {
+          const message =
+            error.response?.data?.error ||
+            `Information of ${existingPerson.name} has already been removed from server`
+          showNotification(message, 'error')
+          if (!error.response?.data?.error) {
+            setPersons(
+              persons.filter((item) => item.id !== existingPerson.id)
+            )
+          }
+        })
       return
     }
 
@@ -154,14 +158,20 @@ const App = () => {
       number: trimmedNumber,
     }
 
-    personService.create(personObject)
-      .then((response) => {
-        setPersons(current => current.concat(response))
+    personService
+      .create(personObject)
+      .then((createdPerson) => {
+        setPersons(persons.concat(createdPerson))
         setNewName('')
         setNewNumber('')
-        showNotification(`Added ${response.name}`, 'success')
+        showNotification(`Added ${createdPerson.name}`, 'success')
       })
-      .catch(error => handleFailure(error, 'add contact'))
+      .catch((error) => {
+        const message =
+          error.response?.data?.error ||
+          `Failed to add ${trimmedName} to server`
+        showNotification(message, 'error')
+      })
   }
 
   const personsToShow =
