@@ -2,11 +2,6 @@ const mongoose = require('mongoose')
 
 mongoose.set('strictQuery', false)
 
-const url = process.env.MONGODB_URI
-
-
-if (url) mongoose.connect(url, { serverSelectionTimeoutMS: 5000 }).catch(() => console.error('Database connection failed'))
-
 const personSchema = new mongoose.Schema({
   name: {
     type: String,
@@ -23,6 +18,22 @@ const personSchema = new mongoose.Schema({
     },
   },
 })
+
+let connecting
+async function ensureConnection() {
+  if (mongoose.connection.readyState === 1) return
+  if (!connecting) {
+    connecting = mongoose.connect(process.env.MONGODB_URI, {
+      serverSelectionTimeoutMS: 15000,
+      family: 4,
+    }).finally(() => { connecting = undefined })
+  }
+  await connecting
+}
+
+personSchema.pre(/^find/, ensureConnection)
+personSchema.pre('countDocuments', ensureConnection)
+personSchema.pre('save', ensureConnection)
 
 personSchema.set('toJSON', {
   transform: (document, returnedObject) => {
